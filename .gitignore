@@ -24,3 +24,9 @@ Thumbs.db
 # Env
 .env
 .env.local
+
+# Libraries
+libs/backend/**/target/
+libs/frontend/node_modules/
+libs/frontend/*/dist/
+libs/.local-npm/

@@ -190,40 +190,34 @@ await withToast(fooService.save(payload), 'Saved');   // errors already toasted 
   failed request. Do **NOT** add manual `toast.error` after a caught request error — it double-toasts.
 - **Successes on mutations** use `withToast(promise, 'message')`. Reads (list/detail queries) don't toast.
 
-## Support — `@/services/supportService`, `@/hooks/supportHooks`
+## Feature libraries — `src/modules.ts`, `@yashdahat/foundation-*`
 
-Threaded customer support ships PREBUILT (customer page `/support` gated `AUTH`; admin helpdesk
-`/admin/support` gated `ADMIN`). Do NOT rebuild the service/hooks/types or re-declare the endpoints.
+`src/modules.ts` lists the feature libraries this site uses. It is the site's own file: **edit it freely**. Pages,
+menu links and admin links of a listed module appear automatically; an empty list means none.
+`libs/README.md` says how to add one. **Support is a library and is OFF by default.**
 
 ```ts
-import { supportService } from '@/services/supportService';
-import { useMyCases, useSupportThread, useOpenCase, usePostMessage,
-         useAllSupportCases, useAdminSupportThread, useAdminReply } from '@/hooks/supportHooks';
-import type { SupportCaseDto, SupportThreadDto, SupportMessageDto,
-              SupportStatus, SupportAuthor } from '@/types/support';
+import { customizeModule, defineModule, type FoundationModule } from '@yashdahat/foundation-web-core';
+import { supportModule } from '@yashdahat/foundation-support';
 
-// Customer: useMyCases() · useSupportThread(id) · useOpenCase() · usePostMessage(caseId)
-// Admin:    useAllSupportCases() · useAdminSupportThread(id) · useAdminReply(caseId)
-// Mutations already wrap withToast; failures auto-toast via the interceptor.
-
-type SupportStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
-type SupportAuthor = 'CUSTOMER' | 'STAFF';
-interface SupportCaseDto   { id: number; userId: number; customerName: string | null; customerEmail: string | null;
-                             subject: string; status: SupportStatus; createdAt: string; updatedAt: string }
-interface SupportMessageDto{ id: number; caseId: number; author: SupportAuthor; body: string; attachments: string[]; createdAt: string }
-interface SupportThreadDto { supportCase: SupportCaseDto; messages: SupportMessageDto[] }
-// Requests accept optional attachments (image URLs): open({subject,message,attachments?}),
-// reply({body,attachments?}), adminReply({body,status?,attachments?}).
+defineModule({ id, pages?, adminPages?, links?, adminLinks?, slots? })     // a site can add its own pages and links this way too
+customizeModule(module, {
+  pages?: Record<pageId, Component | false>,                               // replace or remove a page
+  links?: Record<linkId, { label?: string; order?: number } | false>,      // rename, move or hide a link
+})
+interface ModulePage { id: string; path: string; component: ComponentType; access?: 'public' | 'user' }  // adminPages: path relative to /admin, always ADMIN
+interface ModuleLink { id: string; label: string; href: string; order?: number }   // adminLinks also need `icon`
+// slots filled by the header: 'header.actions' (desktop buttons), 'header.menu' (mobile menu)
 ```
 
-**Image attachments:** messages can include images. Upload files with
-`supportService.uploadAttachment(file) → MediaAssetDto` (works for customers too — NOT the admin
-`/admin/media`), collect the returned `url`s, and pass them as `attachments`. The prebuilt UI uses
-`@/components/support/SupportAttachmentInput` (`{ SupportAttachmentInput, SupportAttachmentThumbs }`) —
-customers can't use the admin `MultiImagePicker`, so use this upload-only control on support pages.
+`supportModule` ids — pages: `support` (`/support`), `admin-support` (`/admin/support`); links: `support-link`,
+`admin-support-link`. For a custom support page the package also exports `useMyCases`, `useSupportThread`,
+`useOpenCase`, `usePostMessage`, `useAllSupportCases`, `useAdminSupportThread`, `useAdminReply`, `supportService`,
+`SupportAttachmentInput`, `SupportAttachmentThumbs` and the DTO types.
 
-The admin detail panel `@/components/admin/support/SupportThreadPanel` renders a thread + status dropdown
-+ reply box; `pages/admin/AdminSupportPage` lists cases in an `AdminDataGrid`.
+`src/host.ts` gives libraries this site's API client and success toast. Do not call `configureHost` again.
+`@/components/ui/{badge,button,card,dialog,dropdown-menu,input,select,textarea}`, `@/lib/utils`,
+`@/components/admin/AdminDataGrid` and `RowActionsCell` re-export `@yashdahat/foundation-ui`; keep using the `@/…` paths.
 
 ## Admin logs — `@/services/auditService` (ADMIN ONLY, read-only)
 

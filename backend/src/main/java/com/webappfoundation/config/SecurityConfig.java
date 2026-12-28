@@ -1,7 +1,9 @@
 package com.webappfoundation.config;
 
 import com.webappfoundation.security.JwtAuthFilter;
+import io.github.yashdahat.foundation.core.AccessRules;
 import com.webappfoundation.service.UserService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,11 +46,12 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectProvider<AccessRules> moduleRules) throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(authorize -> authorize
+                .authorizeHttpRequests(authorize -> {
+                    authorize
                         .requestMatchers("/api/v1/auth/**", "/", "/index.html", "/static/**", "/*.js", "/*.css", "/*.json", "/*.ico", "/assets/**").permitAll()
                         // STAFF order-board allowlist — the ONLY /admin/** endpoints STAFF may hit: read the
                         // board/stream, read a single order + its stage history, and change ticket status
@@ -59,7 +62,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/admin/orders/archive").hasAnyAuthority("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/admin/orders/*", "/api/v1/admin/orders/*/history").hasAnyAuthority("STAFF", "ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/admin/orders/*/stage").hasAnyAuthority("STAFF", "ADMIN", "SUPER_ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/orders/*/block", "/api/v1/admin/orders/*/resume").hasAnyAuthority("STAFF", "ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/orders/*/block", "/api/v1/admin/orders/*/resume").hasAnyAuthority("STAFF", "ADMIN", "SUPER_ADMIN");
+                    // Rules contributed by library modules and by the site, ahead of the catch-alls below.
+                    moduleRules.orderedStream().forEach(rules -> rules.apply(authorize));
+                    authorize
                         .requestMatchers("/api/v1/admin/**").hasAnyAuthority("ADMIN", "SUPER_ADMIN")
                         // Payments: the gateway webhook is server-to-server (verifies its own signature)
                         // so it stays public; opening/verifying a payment requires an authenticated user.
@@ -67,8 +73,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/payments/**").authenticated()
                         // Customer loyalty (my score/coins, tracking consent, activity beacons) is per-user.
                         .requestMatchers("/api/v1/loyalty/**").authenticated()
-                        .anyRequest().permitAll()
-                )
+                        .anyRequest().permitAll();
+                })
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )

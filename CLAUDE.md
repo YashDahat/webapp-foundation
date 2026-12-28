@@ -12,6 +12,10 @@ so generated code **imports and uses** these, never reimplements them.
 Layout: `backend/` (Spring Boot 3, Java 17), `frontend/` (React 19 + Vite + TS), `docker-compose.yml`,
 `Dockerfile`.
 
+Features are being moved out of the base into libraries under `libs/` (Support is the first; see `libs/README.md`).
+A library never imports site code or uses the `com.webappfoundation` package, and any change to what it exposes
+updates the contract cards in the same commit.
+
 ## The two contract cards are ground truth — keep them in sync (CRITICAL)
 
 The generated-code pipeline reads foundation signatures **verbatim** from two hand-authored cards:

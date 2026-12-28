@@ -1,0 +1,28 @@
+{
+  "name": "@yashdahat/foundation-web-core",
+  "version": "0.1.0",
+  "description": "Module system: pages, menu links and slots a feature adds to a site",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YashDahat/webapp-foundation.git",
+    "directory": "libs/frontend/web-core"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": "^19.2.8",
+    "react-router-dom": "^7.18.2"
+  }
+}

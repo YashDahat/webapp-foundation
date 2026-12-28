@@ -221,59 +221,69 @@ The listener depends only on `EmailService` (+ repositories), so the direction i
 domain → notification — no bean cycle. Config is ready; **do not** re-declare `EmailService`,
 `AsyncConfig`, or add a second `JavaMailSender`.
 
-## Support (threaded customer tickets)
+## Feature libraries (`foundation-*`) and how this project serves them
 
-Threaded customer support: a customer opens a case (subject + first message); customer and STAFF
-exchange messages. Email notifications (via `EmailNotificationListener`): every STAFF reply publishes
-`SupportRepliedEvent` → emails the **customer**; every CUSTOMER message — case creation and every reply —
-publishes `SupportCustomerMessageEvent` → emails the **admin** (`admin.email`). Owned by
-`SupportService` — inject it; do NOT re-declare any of these.
+Some features are libraries, not code in this project. They live in `libs/`; `libs/README.md` says how to add
+one. Their package is `io.github.yashdahat.foundation.<feature>` and is **never renamed**. **Support is a
+library and is OFF by default**: without it there are no support classes, endpoints or tables here.
+
+Libraries reach this project only through these interfaces (`io.github.yashdahat.foundation.core`), implemented in
+`config/FoundationModuleAdapters` — do NOT implement them again:
 
 ```java
-class SupportCase    { Long id; Integer userId; String subject; SupportStatus status; Instant createdAt; Instant updatedAt; }
-class SupportMessage { Long id; Long caseId; SupportAuthor author; String body; List<String> attachments; Instant createdAt; }   // one row per message; attachments = media-library image URLs
-enum SupportStatus { OPEN, IN_PROGRESS, RESOLVED, CLOSED }
-enum SupportAuthor { CUSTOMER, STAFF }
+interface CurrentUserProvider { Integer currentUserId(); }                       // null for a guest
+interface UserDirectory       { Optional<UserContact> findById(Integer userId); }
+record    UserContact(Integer id, String displayName, String email)
+interface EmailSender         { boolean sendHtml(String to, String subject, String html); }
+interface ImageUploader       { UploadedImage upload(MultipartFile file, String label); }
+record    UploadedImage(Long id, String url, String filename, String contentType, Long sizeBytes)
+interface AccessRules         { void apply(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry requests); }
+record    ModuleMigration(String moduleId, String location)                      // a library's own database scripts
+```
 
-interface SupportCaseRepository extends JpaRepository<SupportCase, Long> {
-  List<SupportCase> findByUserIdOrderByUpdatedAtDesc(Integer userId);
-  List<SupportCase> findAllByOrderByUpdatedAtDesc();
+`SecurityConfig` applies every `AccessRules` bean before its `/api/v1/admin/**` catch-all. A site may add its own
+`AccessRules` bean instead of editing `SecurityConfig`.
+
+### `foundation-support` (when added)
+
+```java
+interface SupportPolicy {                       // declare a bean and override only the rule to change
+  void          checkNewCase(Integer userId, CreateSupportCaseRequest request);              // throw ResponseStatusException to refuse
+  SupportStatus statusAfterCustomerReply(SupportStatus current);                             // default: RESOLVED/CLOSED → OPEN
+  SupportStatus statusAfterStaffReply(SupportStatus current, SupportStatus requestedOrNull); // default: requested, else OPEN → IN_PROGRESS
 }
-interface SupportMessageRepository extends JpaRepository<SupportMessage, Long> {
-  List<SupportMessage> findByCaseIdOrderByCreatedAtAsc(Long caseId);
+interface SupportNotifications {                // declare a bean to replace the emails
+  void onSupportCustomerMessage(SupportCustomerMessageEvent event);
+  void onSupportReplied(SupportRepliedEvent event);
 }
+class SupportRepliedEvent         { Long caseId; Integer userId; String subject; String replyBody; SupportStatus status; }
+class SupportCustomerMessageEvent { Long caseId; Integer userId; String subject; String messageBody; boolean newCase; }
 
 class SupportService {
-  SupportCaseDto        open(Integer userId, CreateSupportCaseRequest req);   // creates case + first CUSTOMER message
-  SupportCaseDto        reply(Integer userId, Long caseId, PostMessageRequest req);   // customer message (ownership-checked)
-  List<SupportCaseDto>  myCases(Integer userId);
-  SupportThreadDto      thread(Integer userId, Long caseId);                  // ownership-checked
-  List<SupportCaseDto>  all();                                               // admin
-  SupportThreadDto      adminThread(Long caseId);                            // admin
-  SupportThreadDto      adminReply(Long caseId, AdminReplyRequest req);      // STAFF message + optional status; publishes SupportRepliedEvent
+  SupportCaseDto       open(Integer userId, CreateSupportCaseRequest req);
+  SupportCaseDto       reply(Integer userId, Long caseId, PostMessageRequest req);
+  List<SupportCaseDto> myCases(Integer userId);
+  SupportThreadDto     thread(Integer userId, Long caseId);
+  List<SupportCaseDto> all();
+  SupportThreadDto     adminThread(Long caseId);
+  SupportThreadDto     adminReply(Long caseId, AdminReplyRequest req);
 }
-class SupportRepliedEvent         { Long caseId; Integer userId; String subject; String replyBody; SupportStatus status; }  // STAFF reply → email customer
-class SupportCustomerMessageEvent { Long caseId; Integer userId; String subject; String messageBody; boolean newCase; }     // CUSTOMER msg → email admin
-
-// DTOs
+enum SupportStatus { OPEN, IN_PROGRESS, RESOLVED, CLOSED }
+enum SupportAuthor { CUSTOMER, STAFF }
 class SupportCaseDto    { Long id; Integer userId; String customerName; String customerEmail;
                           String subject; SupportStatus status; Instant createdAt; Instant updatedAt; }
 class SupportMessageDto { Long id; Long caseId; SupportAuthor author; String body; List<String> attachments; Instant createdAt; }
 class SupportThreadDto  { SupportCaseDto supportCase; List<SupportMessageDto> messages; }
 class CreateSupportCaseRequest { String subject; String message; List<String> attachments; }   // attachments optional
-class PostMessageRequest       { String body; List<String> attachments; }                        // attachments optional
-class AdminReplyRequest        { String body; SupportStatus status; List<String> attachments; }  // status + attachments optional
+class PostMessageRequest       { String body; List<String> attachments; }
+class AdminReplyRequest        { String body; SupportStatus status; List<String> attachments; }
 ```
 
-**Image attachments:** a message can carry `attachments` — media-library image URLs. Upload each file first
-(returns a `MediaAssetDto` whose `url` you put in `attachments`). Customers can't use `/admin/media`, so
-support has its own authenticated upload endpoint.
-
-Endpoints (already implemented):
-- Customer (`@CurrentUser Integer userId`, requires login): `POST /api/v1/support`, `GET /api/v1/support`,
-  `GET /api/v1/support/{id}`, `POST /api/v1/support/{id}/messages`,
-  `POST /api/v1/support/attachments` (multipart `file` → `MediaAssetDto`; any logged-in user).
-- Admin (ADMIN): `GET /api/v1/admin/support`, `GET /api/v1/admin/support/{id}`, `POST /api/v1/admin/support/{id}/reply`.
+Endpoints: customer (signed in) `POST|GET /api/v1/support`, `GET /api/v1/support/{id}`,
+`POST /api/v1/support/{id}/messages`, `POST /api/v1/support/attachments` (multipart `file` → `UploadedImage`);
+admin `GET /api/v1/admin/support`, `GET /api/v1/admin/support/{id}`, `POST /api/v1/admin/support/{id}/reply`.
+`attachments` accept only `https://…` or site-relative (`/…`) addresses. Staff emails go to
+`foundation.support.staff-email`, else `admin.email`.
 
 ## Bulk upload (admin CSV/XLSX import)
 
@@ -901,7 +911,7 @@ class PaymentGatewayException extends RuntimeException { PaymentGatewayException
 **Do not** generate: `SecurityConfig`, `JwtAuthFilter`, `PasswordEncoder`, `AuthController`,
 `OtpService`, `PasswordPolicy`, `AdminUserController`, `UserAdminService`, `UserDto`,
 `PaymentController`, `SpaController`, `User`, `Role`, `Payment`, `UserRepository`, `PaymentRepository`,
-the email spine (`EmailService`, `AsyncConfig`, `EmailNotificationListener`, `OtpService`, `PasswordPolicy`),
+the email spine (`EmailService`, `AsyncConfig`, `OtpService`, `PasswordPolicy`),
 the support spine (`SupportController`, `AdminSupportController`, `SupportService`, and the Support entities/
 repositories/DTOs above), the bulk-upload helpers (`SpreadsheetParser`, `BulkUploadResult`),
 the media/gallery/storage spine (`MediaAsset`, `MediaAssetRepository`, `MediaAssetService`,

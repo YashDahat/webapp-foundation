@@ -82,7 +82,7 @@
       "backend": {
         "controllers": [],
         "packages": ["notification"],
-        "fenced": ["EmailService", "AsyncConfig", "EmailNotificationListener"]
+        "fenced": ["EmailService", "AsyncConfig"]
       },
       "frontend": {
         "modules": [],
@@ -160,36 +160,6 @@
       "config": {
         "env": ["S3_ENDPOINT", "S3_BUCKET", "S3_PATH_STYLE"],
         "compose": ["minio"]
-      }
-    },
-    {
-      "id": "support",
-      "core": false,
-      "requires": ["auth", "email"],
-      "backend": {
-        "controllers": ["SupportController.java", "admin/AdminSupportController.java"],
-        "packages": [],
-        "fenced": [
-          "SupportCase", "SupportMessage", "SupportStatus", "SupportAuthor",
-          "SupportService", "SupportCaseRepository", "SupportMessageRepository",
-          "SupportRepliedEvent", "SupportCustomerMessageEvent",
-          "SupportController", "AdminSupportController",
-          "SupportCaseDto", "SupportThreadDto", "SupportMessageDto",
-          "CreateSupportCaseRequest", "PostMessageRequest", "AdminReplyRequest"
-        ]
-      },
-      "frontend": {
-        "modules": ["/services/supportservice", "/hooks/supporthooks", "/types/support"],
-        "guards": [],
-        "fenced": ["supportService"],
-        "pages": [
-          { "key": "SUPPORT", "gate": "AUTH", "nav": true },
-          { "key": "ADMIN_SUPPORT", "gate": "ADMIN", "nav": true }
-        ]
-      },
-      "config": {
-        "env": [],
-        "compose": []
       }
     },
     {

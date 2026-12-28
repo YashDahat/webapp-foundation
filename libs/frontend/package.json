@@ -1,0 +1,31 @@
+{
+  "name": "foundation-libs",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "web-core",
+    "ui",
+    "support"
+  ],
+  "scripts": {
+    "build": "npm run build -w web-core && npm run build -w ui && npm run build -w support",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.101.4",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "ag-grid-community": "^36.2.0",
+    "ag-grid-react": "^36.2.0",
+    "jsdom": "^26.1.0",
+    "lucide-react": "^1.28.0",
+    "next-themes": "^0.4.6",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-router-dom": "^7.18.2",
+    "typescript": "~6.0.2",
+    "vitest": "^4.0.0"
+  }
+}

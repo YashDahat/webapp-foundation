@@ -1,12 +1,18 @@
 FROM node:20-alpine AS frontend-build
+WORKDIR /app/libs/frontend
+COPY libs/frontend/ .
+RUN npm ci --prefer-offline && npm run build
 WORKDIR /app/frontend
-COPY frontend/package*.json ./
+COPY frontend/package*.json frontend/.npmrc ./
 # npm ci is faster + reproducible from package-lock.json; --prefer-offline uses cached layers
 RUN npm ci --prefer-offline || npm install
 COPY frontend/ .
 RUN npm run build
 
 FROM maven:3.9-eclipse-temurin-17 AS backend-build
+WORKDIR /libs
+COPY libs/backend/ .
+RUN mvn install -q -DskipTests -Dmaven.wagon.http.retryHandler.count=3 --no-transfer-progress
 WORKDIR /app
 COPY backend/ .
 COPY --from=frontend-build /app/frontend/dist ./src/main/resources/static

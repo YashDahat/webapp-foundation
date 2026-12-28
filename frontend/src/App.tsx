@@ -7,6 +7,8 @@ import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { Toaster } from '@/components/ui/sonner'
 import { SiteLayout } from '@/shell'
 import siteConfig from '@/config/siteConfig'
+import modules from '@/modules'
+import { modulePageRoutes, ModulesProvider } from '@yashdahat/foundation-web-core'
 import HomePage from '@/pages/HomePage'
 import LoginPage from '@/pages/LoginPage'
 import SignupPage from '@/pages/SignupPage'
@@ -20,13 +22,11 @@ import EventDetailPage from '@/pages/EventDetailPage'
 import OrdersPage from '@/pages/OrdersPage'
 import OrderDetailPage from '@/pages/OrderDetailPage'
 import BranchesPage from '@/pages/BranchesPage'
-import SupportPage from '@/pages/SupportPage'
 import AccountPage from '@/pages/AccountPage'
 import LoyaltyTermsPage from '@/pages/LoyaltyTermsPage'
 import ForgotPasswordPage from '@/pages/ForgotPasswordPage'
 import ResetPasswordPage from '@/pages/ResetPasswordPage'
 import AdminMediaPage from '@/pages/admin/AdminMediaPage'
-import AdminSupportPage from '@/pages/admin/AdminSupportPage'
 import AdminUsersPage from '@/pages/admin/AdminUsersPage'
 import AdminProductsPage from '@/pages/admin/AdminProductsPage'
 import AdminEventsPage from '@/pages/admin/AdminEventsPage'
@@ -63,6 +63,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
+      <ModulesProvider modules={modules}>
       <AuthProvider>
         <BranchProvider>
         <CartProvider>
@@ -92,11 +93,13 @@ export default function App() {
                 <Route path="/branches" element={<BranchesPage />} />
                 <Route path="/gallery" element={<GalleryPage />} />
                 <Route path="/loyalty-terms" element={<LoyaltyTermsPage />} />
-                <Route path="/support" element={<RequireAuth><SupportPage /></RequireAuth>} />
                 <Route path="/orders" element={<RequireAuth><OrdersPage /></RequireAuth>} />
                 <Route path="/orders/:id" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
                 <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
                 <Route path="/checkout" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
+                {/* Pages of the modules listed in src/modules.ts. A route above with the same path wins. */}
+                {modulePageRoutes(modules.flatMap((m) => m.pages ?? []), (page, content) =>
+                  page.access === 'user' ? <RequireAuth>{content}</RequireAuth> : content)}
                 <Route path="*" element={<HomePage />} />
               </Route>
 
@@ -113,7 +116,6 @@ export default function App() {
                 {/* Flat cross-sprint order archive (ADMIN-only record view). */}
                 <Route path="order-archive" element={<RequireAdmin><AdminOrdersArchivePage /></RequireAdmin>} />
                 <Route path="media" element={<RequireAdmin><AdminMediaPage /></RequireAdmin>} />
-                <Route path="support" element={<RequireAdmin><AdminSupportPage /></RequireAdmin>} />
                 <Route path="users" element={<RequireAdmin><AdminUsersPage /></RequireAdmin>} />
                 <Route path="products" element={<RequireAdmin><AdminProductsPage /></RequireAdmin>} />
                 <Route path="events" element={<RequireAdmin><AdminEventsPage /></RequireAdmin>} />
@@ -135,12 +137,14 @@ export default function App() {
                 </Route>
                 <Route path="analytics" element={<RequireAdmin><AdminAnalyticsPage /></RequireAdmin>} />
                 <Route path="logs" element={<RequireAdmin><AdminLogsPage /></RequireAdmin>} />
+                {modulePageRoutes(modules.flatMap((m) => m.adminPages ?? []), (_, content) => <RequireAdmin>{content}</RequireAdmin>)}
               </Route>
             </Routes>
           </BrowserRouter>
         </CartProvider>
         </BranchProvider>
       </AuthProvider>
+      </ModulesProvider>
       </ThemeProvider>
     </QueryClientProvider>
   )

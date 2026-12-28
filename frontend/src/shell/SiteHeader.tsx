@@ -5,16 +5,17 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Menu, X, ShoppingCart, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { mergeLinks, Slot, useModules } from '@yashdahat/foundation-web-core';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/cart';
 import BranchPicker from '@/components/BranchPicker';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
-import type { SiteHeaderProps } from './types';
+import type { NavLink, SiteHeaderProps } from './types';
 
 export default function SiteHeader({
   brandName,
   logoUrl,
-  navLinks,
+  navLinks: ownLinks,
   ctaButton,
   showAuth = true,
   showCart = true,
@@ -28,6 +29,8 @@ export default function SiteHeader({
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAuthenticated, logout, user } = useAuth();
   const { cartCount } = useCart();
+  const moduleLinks = useModules().flatMap((m) => m.links ?? []);
+  const navLinks: NavLink[] = mergeLinks(ownLinks, moduleLinks, (l) => l.href);
   const navigate = useNavigate();
   const close = () => setMobileOpen(false);
 
@@ -124,6 +127,7 @@ export default function SiteHeader({
             </Link>
           )}
           {showCart && cartButton}
+          <Slot name="header.actions" />
           {adminButton(false)}
           {showAuth && (
             isAuthenticated ? (
@@ -200,6 +204,7 @@ export default function SiteHeader({
               </Link>
             )
           )}
+          <Slot name="header.menu" />
           {adminLink && (
             <div className="flex items-center gap-3 pt-2 border-t border-border">{adminButton(true)}</div>
           )}

@@ -1,16 +1,18 @@
 // GENERATED foundation scaffold — minimal admin shell. Admin pages render inside this layout (NOT the
 // public SiteLayout). Generated sites add their own admin links here; the gallery link ships by default.
+import type { ComponentType } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Image, Package, CalendarDays, Sparkles, ShoppingCart, Workflow, Plug, Store, Star,
-  MessageSquare, LifeBuoy, Users, ScrollText, BadgePercent, BarChart3, type LucideIcon,
+  MessageSquare, Users, ScrollText, BadgePercent, BarChart3,
 } from 'lucide-react';
+import { mergeLinks, useModules } from '@yashdahat/foundation-web-core';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 
-// Admin left-nav entries. Generated sites add their own links here; the icon is a lucide component.
-const NAV: { to: string; label: string; icon: LucideIcon; testId: string }[] = [
+// Built-in admin links. Feature libraries and the site add theirs through src/modules.ts.
+const NAV: { to: string; label: string; icon: ComponentType<{ className?: string }>; testId: string }[] = [
   { to: '/admin/media', label: 'Media library', icon: Image, testId: 'admin-nav-media' },
   { to: '/admin/products', label: 'Products', icon: Package, testId: 'admin-nav-products' },
   { to: '/admin/events', label: 'Events', icon: CalendarDays, testId: 'admin-nav-events' },
@@ -22,7 +24,6 @@ const NAV: { to: string; label: string; icon: LucideIcon; testId: string }[] = [
   { to: '/admin/reviews', label: 'Reviews', icon: Star, testId: 'admin-nav-reviews' },
   { to: '/admin/loyalty', label: 'Loyalty & Discounts', icon: BadgePercent, testId: 'admin-nav-loyalty' },
   { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare, testId: 'admin-nav-feedback' },
-  { to: '/admin/support', label: 'Support', icon: LifeBuoy, testId: 'admin-nav-support' },
   { to: '/admin/users', label: 'Users', icon: Users, testId: 'admin-nav-users' },
   { to: '/admin/analytics', label: 'Analytics', icon: BarChart3, testId: 'admin-nav-analytics' },
   { to: '/admin/logs', label: 'Logs', icon: ScrollText, testId: 'admin-nav-logs' },
@@ -34,7 +35,11 @@ export default function AdminLayout() {
 
   // STAFF is the restricted order-board role: the board is their only screen, so collapse the nav to it.
   const isStaff = user?.role === 'STAFF';
-  const nav = isStaff ? NAV.filter((n) => n.to === '/admin/orders') : NAV;
+  const added = useModules().flatMap((m) => m.adminLinks ?? []);
+  const nav = isStaff
+    ? NAV.filter((n) => n.to === '/admin/orders')
+    : mergeLinks(NAV, added, (n) => n.to).map((n) =>
+        'to' in n ? n : { to: n.href, label: n.label, icon: n.icon, testId: `admin-nav-${n.href.split('/').pop()}` });
 
   // The admin area follows the app-wide light/dark theme (chosen via the ThemeToggle in the header
   // and persisted by the root ThemeProvider). The `dark` class lives on <html>, so Radix portals —

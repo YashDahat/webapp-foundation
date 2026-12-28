@@ -1,0 +1,32 @@
+{
+  "name": "@yashdahat/foundation-support",
+  "version": "0.1.0",
+  "description": "Customer support tickets: customer page and admin helpdesk",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YashDahat/webapp-foundation.git",
+    "directory": "libs/frontend/support"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@yashdahat/foundation-ui": "0.1.0",
+    "@yashdahat/foundation-web-core": "0.1.0",
+    "@tanstack/react-query": "^5.101.4",
+    "ag-grid-community": "^36.2.0",
+    "lucide-react": "^1.28.0",
+    "react": "^19.2.8"
+  }
+}
