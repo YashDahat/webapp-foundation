@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useMyCases, useOpenCase } from '@yashdahat/foundation-support';
+import { useMyCases, useOpenCase } from '@yashdahat/foundation-support/logic';
+import { SupportStatusBadge } from '@yashdahat/foundation-support/blocks';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -22,7 +23,11 @@ export default function HelpPage() {
         <Button type="submit" disabled={open.isPending || !message.trim()}>Ask</Button>
       </form>
       <ul className="space-y-2">
-        {cases.map((c) => <li key={c.id} className="rounded-md border p-3 text-sm">#{c.id} · {c.subject}</li>)}
+        {cases.map((c) => (
+          <li key={c.id} className="flex items-center justify-between rounded-md border p-3 text-sm">
+            #{c.id} · {c.subject} <SupportStatusBadge status={c.status} />
+          </li>
+        ))}
       </ul>
     </div>
   );

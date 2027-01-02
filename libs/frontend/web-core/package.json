@@ -5,7 +5,8 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "bin"
   ],
   "exports": {
     ".": {
@@ -24,5 +25,8 @@
   "peerDependencies": {
     "react": "^19.2.8",
     "react-router-dom": "^7.18.2"
+  },
+  "bin": {
+    "foundation-check": "bin/foundation-check.mjs"
   }
 }

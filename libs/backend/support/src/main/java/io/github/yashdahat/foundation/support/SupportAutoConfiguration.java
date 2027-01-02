@@ -5,6 +5,11 @@ import io.github.yashdahat.foundation.core.EmailSender;
 import io.github.yashdahat.foundation.core.ImageUploader;
 import io.github.yashdahat.foundation.core.ModuleMigration;
 import io.github.yashdahat.foundation.core.UserDirectory;
+import io.github.yashdahat.foundation.support.api.CustomerSupport;
+import io.github.yashdahat.foundation.support.api.SupportCustomerNotifier;
+import io.github.yashdahat.foundation.support.api.SupportDesk;
+import io.github.yashdahat.foundation.support.api.SupportPolicy;
+import io.github.yashdahat.foundation.support.api.SupportStaffNotifier;
 import io.github.yashdahat.foundation.support.repository.SupportCaseRepository;
 import io.github.yashdahat.foundation.support.repository.SupportMessageRepository;
 import io.github.yashdahat.foundation.support.web.AdminSupportController;
@@ -49,32 +54,48 @@ public class SupportAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    SupportNotifications supportNotifications(EmailSender emailSender, UserDirectory users,
+    SupportStaffNotifier supportStaffNotifier(EmailSender emailSender, UserDirectory users,
                                               @Value("${foundation.support.staff-email:${admin.email:}}") String staffEmail) {
-        return new SupportEmailNotifications(emailSender, users, staffEmail);
-    }
-
-    @Bean
-    SupportNotificationDispatcher supportNotificationDispatcher(SupportNotifications notifications) {
-        return new SupportNotificationDispatcher(notifications);
+        return new StaffEmailNotifier(emailSender, users, staffEmail);
     }
 
     @Bean
     @ConditionalOnMissingBean
-    SupportService supportService(SupportCaseRepository cases, SupportMessageRepository messages,
-                                  UserDirectory users, SupportPolicy policy, ApplicationEventPublisher events) {
-        return new SupportService(cases, messages, users, policy, events);
+    SupportCustomerNotifier supportCustomerNotifier(EmailSender emailSender, UserDirectory users) {
+        return new CustomerEmailNotifier(emailSender, users);
+    }
+
+    @Bean
+    SupportNotificationDispatcher supportNotificationDispatcher(SupportStaffNotifier staff, SupportCustomerNotifier customers) {
+        return new SupportNotificationDispatcher(staff, customers);
+    }
+
+    @Bean
+    SupportCaseStore supportCaseStore(SupportCaseRepository cases, SupportMessageRepository messages, UserDirectory users) {
+        return new SupportCaseStore(cases, messages, users);
     }
 
     @Bean
     @ConditionalOnMissingBean
-    SupportController supportController(SupportService service, ObjectProvider<ImageUploader> imageUploader) {
-        return new SupportController(service, imageUploader);
+    CustomerSupport customerSupport(SupportCaseStore store, SupportPolicy policy, ApplicationEventPublisher events) {
+        return new DefaultCustomerSupport(store, policy, events);
     }
 
     @Bean
     @ConditionalOnMissingBean
-    AdminSupportController adminSupportController(SupportService service) {
-        return new AdminSupportController(service);
+    SupportDesk supportDesk(SupportCaseStore store, SupportPolicy policy, ApplicationEventPublisher events) {
+        return new DefaultSupportDesk(store, policy, events);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    SupportController supportController(CustomerSupport support, ObjectProvider<ImageUploader> imageUploader) {
+        return new SupportController(support, imageUploader);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    AdminSupportController adminSupportController(SupportDesk desk) {
+        return new AdminSupportController(desk);
     }
 }

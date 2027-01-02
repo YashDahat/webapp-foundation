@@ -1,7 +1,7 @@
 package com.webappfoundation.site;
 
-import io.github.yashdahat.foundation.support.SupportPolicy;
-import io.github.yashdahat.foundation.support.dto.CreateSupportCaseRequest;
+import io.github.yashdahat.foundation.support.api.SupportPolicy;
+import io.github.yashdahat.foundation.support.api.dto.CreateSupportCaseRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;

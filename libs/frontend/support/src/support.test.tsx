@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { configureHost, type HttpClient } from '@yashdahat/foundation-web-core';
-import SupportPage from './SupportPage.js';
-import { SupportThreadPanel } from './SupportThreadPanel.js';
+import SupportPage from './pages/SupportPage.js';
+import { SupportThreadPanel } from './pages/SupportThreadPanel.js';
 import { supportModule } from './index.js';
 
 const supportCase = { id: 5, userId: 7, customerName: 'Asha', customerEmail: 'a@shop.test', subject: 'Late order', status: 'OPEN', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' };

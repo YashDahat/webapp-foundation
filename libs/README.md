@@ -41,11 +41,13 @@ To remove the feature, undo the three edits. Its tables stay in the database.
 ## Change it without editing the library
 
 - **A business rule:** add a bean that implements `SupportPolicy` and override one method.
-- **Notifications:** add a bean that implements `SupportNotifications`.
+- **How staff or customers are told about messages:** add a `SupportStaffNotifier` or `SupportCustomerNotifier` bean. Each has one method.
 - **Where staff emails go:** set `foundation.support.staff-email` (otherwise `admin.email` is used).
 - **A page or menu link:** `customizeModule(supportModule, { pages: { support: MyPage }, links: { 'support-link': { label: 'Help' } } })`.
+- **Your own page design:** build it from `@yashdahat/foundation-support/blocks`, with data from `@yashdahat/foundation-support/logic`.
 
-`samples/site-with-support` does the rule, the page and the link.
+`samples/site-with-support` does the rule, the page and the link. Everything a library offers is listed in its
+`foundation.json`, for example `libs/frontend/support/foundation.json`. That file is written for Claude.
 
 ## Build and test
 
@@ -63,8 +65,13 @@ cd libs/frontend && npm ci && npm run build && npm test
 cd frontend && npm ci && npm run build && npm test
 ```
 
-After changing a frontend library, rebuild it and refresh the installed copy with
-`cd frontend && rm -rf node_modules/@yashdahat && npm install`. Java 17 and Node 20 or newer are needed.
+After changing a frontend library, build it and install it again by name. A plain `npm install` keeps the old copy:
+
+```bash
+cd frontend && npm install @yashdahat/foundation-web-core@file:../libs/frontend/web-core @yashdahat/foundation-ui@file:../libs/frontend/ui
+```
+
+Java 17 and Node 20 or newer are needed.
 
 To try the sample site:
 
@@ -74,7 +81,23 @@ samples/site-with-support/assemble.sh /tmp/sample-site
 
 ## Rules for a new library
 
-- One feature. It uses `core-api` / `web-core` / `ui` and other features' public interfaces, never site code.
-- Backend parts are beans in an auto-configuration, marked `@ConditionalOnMissingBean` so a site can replace them.
-- It brings its own database scripts through `ModuleMigration`. Released scripts are never edited, only added to.
-- It declares who may call its admin endpoints through `AccessRules`.
+These are checked by the tests. Breaking one fails the build.
+
+| Rule | Where it is checked |
+|---|---|
+| One feature: it uses `core-api` / `web-core` / `ui` and other libraries' `api`, never site code | `LibraryRules`, `library-rules/` |
+| Only the `api` package is public, and it does not expose the inside | `LibraryRules` |
+| Small interfaces: an `@ExtensionPoint` has at most one method the site must write | `LibraryRules` |
+| Everything behind a public interface can be replaced (`@ConditionalOnMissingBean`) | `LibraryRules` |
+| Frontend layers: `logic` has no UI, `blocks` do not use `pages` | `library-rules/` |
+| `foundation.json` names match the code exactly | both |
+| A site does not copy or bypass a library | `foundation-check`, at the start of every site's `npm run build` |
+
+Frontend libraries are found automatically. A backend library needs one test like `SupportLibraryTest`.
+
+Not checked automatically:
+
+- Database scripts come through `ModuleMigration`. Released scripts are never edited, only added to.
+- Admin endpoints are protected through `AccessRules`. Test this as `SupportModuleTest` does.
+- Each extension point gets a test with a site that implements only that one, as in `SupportExtensionTest`.
+- Add an extension point when a real site needs it, not in advance.

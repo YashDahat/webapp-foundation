@@ -1,9 +1,9 @@
 package io.github.yashdahat.foundation.support.web;
 
-import io.github.yashdahat.foundation.support.dto.AdminReplyRequest;
-import io.github.yashdahat.foundation.support.dto.SupportCaseDto;
-import io.github.yashdahat.foundation.support.dto.SupportThreadDto;
-import io.github.yashdahat.foundation.support.SupportService;
+import io.github.yashdahat.foundation.support.api.dto.AdminReplyRequest;
+import io.github.yashdahat.foundation.support.api.dto.SupportCaseDto;
+import io.github.yashdahat.foundation.support.api.dto.SupportThreadDto;
+import io.github.yashdahat.foundation.support.api.SupportDesk;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,24 +16,24 @@ import java.util.List;
 @RequestMapping("/api/v1/admin/support")
 public class AdminSupportController {
 
-    private final SupportService supportService;
+    private final SupportDesk desk;
 
-    public AdminSupportController(SupportService supportService) {
-        this.supportService = supportService;
+    public AdminSupportController(SupportDesk desk) {
+        this.desk = desk;
     }
 
     @GetMapping
     public List<SupportCaseDto> all() {
-        return supportService.all();
+        return desk.cases();
     }
 
     @GetMapping("/{id}")
     public SupportThreadDto thread(@PathVariable Long id) {
-        return supportService.adminThread(id);
+        return desk.thread(id);
     }
 
     @PostMapping("/{id}/reply")
     public SupportThreadDto reply(@PathVariable Long id, @RequestBody AdminReplyRequest request) {
-        return supportService.adminReply(id, request);
+        return desk.reply(id, request);
     }
 }

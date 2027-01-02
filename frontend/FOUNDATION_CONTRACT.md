@@ -210,10 +210,28 @@ interface ModuleLink { id: string; label: string; href: string; order?: number }
 // slots filled by the header: 'header.actions' (desktop buttons), 'header.menu' (mobile menu)
 ```
 
+Every feature library has three layers, and a `foundation.json` that lists them in full:
+
+| Import from | Contains | Rule |
+|---|---|---|
+| `…/logic` | hooks, requests, types | **Always use it.** Never call the library's endpoints or rewrite its hooks |
+| `…/blocks` | components in the site's colours | Use them to design your own pages |
+| the package itself | the module with ready-made pages | Keep, replace or remove its customer pages freely; keep its admin pages |
+
 `supportModule` ids — pages: `support` (`/support`), `admin-support` (`/admin/support`); links: `support-link`,
-`admin-support-link`. For a custom support page the package also exports `useMyCases`, `useSupportThread`,
-`useOpenCase`, `usePostMessage`, `useAllSupportCases`, `useAdminSupportThread`, `useAdminReply`, `supportService`,
-`SupportAttachmentInput`, `SupportAttachmentThumbs` and the DTO types.
+`admin-support-link`. `@yashdahat/foundation-support/logic`: `useMyCases`, `useSupportThread`, `useOpenCase`,
+`usePostMessage`, `useAllSupportCases`, `useAdminSupportThread`, `useAdminReply`, `supportService`,
+`SUPPORT_STATUS_LABELS`, the DTO types. `@yashdahat/foundation-support/blocks`:
+
+```tsx
+<SupportStatusBadge status={c.status} />
+<SupportConversation messages={thread.messages} viewer="CUSTOMER" names={{ STAFF: 'Anand' }} />
+<SupportMessageForm sending={post.isPending} onSend={({ body, attachments }, clear) => post.mutate({ body, attachments }, { onSuccess: clear })} />
+<SupportAttachmentInput value={urls} onChange={setUrls} /> <SupportAttachmentThumbs attachments={urls} />
+```
+
+`npm run build` starts with `foundation-check`, which fails if the site copies or bypasses an installed library. If a
+library cannot be extended the way the site needs, report the missing extension point; do not copy the library.
 
 `src/host.ts` gives libraries this site's API client and success toast. Do not call `configureHost` again.
 `@/components/ui/{badge,button,card,dialog,dropdown-menu,input,select,textarea}`, `@/lib/utils`,

@@ -1,0 +1,59 @@
+{
+  "id": "support",
+  "summary": "Customers open tickets and talk to staff in a thread. Staff answer from an admin helpdesk. Both sides are emailed.",
+  "useWhen": "The business wants questions and complaints handled and tracked on the site.",
+  "backend": {
+    "artifact": "foundation-support",
+    "package": "io.github.yashdahat.foundation.support.api",
+    "needs": ["CurrentUserProvider", "EmailSender", "ImageUploader", "UserDirectory"],
+    "services": [
+      { "type": "CustomerSupport", "use": "Open, list, read and answer the given customer's own cases." },
+      { "type": "SupportDesk", "use": "List, read and answer any case. Only for code that has checked the user is staff." }
+    ],
+    "extensionPoints": [
+      { "type": "SupportPolicy", "use": "Refuse a new case, or change how the status moves. Override one method." },
+      { "type": "SupportStaffNotifier", "use": "Tell staff about a customer message in another way than email." },
+      { "type": "SupportCustomerNotifier", "use": "Tell the customer about a reply in another way than email." }
+    ],
+    "events": [
+      { "type": "SupportCustomerMessageEvent", "use": "A customer opened a case or wrote in one." },
+      { "type": "SupportRepliedEvent", "use": "Staff replied." }
+    ],
+    "settings": [
+      { "key": "foundation.support.staff-email", "use": "Who gets customer messages. Default: admin.email." }
+    ],
+    "endpoints": [
+      { "path": "/api/v1/support", "access": "user" },
+      { "path": "/api/v1/admin/support", "access": "admin" }
+    ]
+  },
+  "frontend": {
+    "package": "@yashdahat/foundation-support",
+    "module": "supportModule",
+    "pages": ["support", "admin-support"],
+    "links": ["support-link", "admin-support-link"],
+    "logic": [
+      { "name": "useMyCases", "use": "The signed-in customer's cases." },
+      { "name": "useSupportThread", "use": "One of the customer's cases with its messages." },
+      { "name": "useOpenCase", "use": "Open a case." },
+      { "name": "usePostMessage", "use": "Write in a case." },
+      { "name": "useAllSupportCases", "use": "Admin: every case." },
+      { "name": "useAdminSupportThread", "use": "Admin: any case with its messages." },
+      { "name": "useAdminReply", "use": "Admin: reply and optionally set the status." },
+      { "name": "supportService", "use": "The same requests without React." },
+      { "name": "SUPPORT_STATUS_LABELS", "use": "Status names shown to people." }
+    ],
+    "blocks": [
+      { "name": "SupportStatusBadge", "use": "A case's status." },
+      { "name": "SupportConversation", "use": "The messages of a case, seen by the customer or by staff." },
+      { "name": "SupportMessageForm", "use": "Message box with image attachments and a send button." },
+      { "name": "SupportAttachmentInput", "use": "Upload images on their own, without the message box." },
+      { "name": "SupportAttachmentThumbs", "use": "Small previews of attached images." }
+    ]
+  },
+  "example": {
+    "goal": "A help page with the site's own design. Requests, sign-in and status rules stay in the library.",
+    "modules.ts": "customizeModule(supportModule, { pages: { support: HelpPage }, links: { 'support-link': { label: 'Help' } } })",
+    "HelpPage.tsx": "const { data: cases = [] } = useMyCases(); const open = useOpenCase(); // then any layout, e.g. <SupportStatusBadge status={c.status} />"
+  }
+}

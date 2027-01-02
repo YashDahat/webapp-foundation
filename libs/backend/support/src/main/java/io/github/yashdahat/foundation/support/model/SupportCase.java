@@ -1,5 +1,6 @@
 package io.github.yashdahat.foundation.support.model;
 
+import io.github.yashdahat.foundation.support.api.SupportStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

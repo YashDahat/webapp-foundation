@@ -1,13 +1,13 @@
 package io.github.yashdahat.foundation.support.web;
 
-import io.github.yashdahat.foundation.support.dto.CreateSupportCaseRequest;
-import io.github.yashdahat.foundation.support.dto.PostMessageRequest;
-import io.github.yashdahat.foundation.support.dto.SupportCaseDto;
-import io.github.yashdahat.foundation.support.dto.SupportThreadDto;
+import io.github.yashdahat.foundation.support.api.dto.CreateSupportCaseRequest;
+import io.github.yashdahat.foundation.support.api.dto.PostMessageRequest;
+import io.github.yashdahat.foundation.support.api.dto.SupportCaseDto;
+import io.github.yashdahat.foundation.support.api.dto.SupportThreadDto;
 import io.github.yashdahat.foundation.core.CurrentUser;
 import io.github.yashdahat.foundation.core.ImageUploader;
 import io.github.yashdahat.foundation.core.UploadedImage;
-import io.github.yashdahat.foundation.support.SupportService;
+import io.github.yashdahat.foundation.support.api.CustomerSupport;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,18 +26,18 @@ import java.util.List;
 @RequestMapping("/api/v1/support")
 public class SupportController {
 
-    private final SupportService supportService;
+    private final CustomerSupport support;
     private final ObjectProvider<ImageUploader> imageUploader;
 
-    public SupportController(SupportService supportService, ObjectProvider<ImageUploader> imageUploader) {
-        this.supportService = supportService;
+    public SupportController(CustomerSupport support, ObjectProvider<ImageUploader> imageUploader) {
+        this.support = support;
         this.imageUploader = imageUploader;
     }
 
     @PostMapping
     public ResponseEntity<SupportCaseDto> open(@CurrentUser Integer userId,
                                                @RequestBody CreateSupportCaseRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(supportService.open(requireUser(userId), request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(support.open(requireUser(userId), request));
     }
 
     /**
@@ -58,18 +58,18 @@ public class SupportController {
 
     @GetMapping
     public List<SupportCaseDto> myCases(@CurrentUser Integer userId) {
-        return supportService.myCases(requireUser(userId));
+        return support.cases(requireUser(userId));
     }
 
     @GetMapping("/{id}")
     public SupportThreadDto thread(@CurrentUser Integer userId, @PathVariable Long id) {
-        return supportService.thread(requireUser(userId), id);
+        return support.thread(requireUser(userId), id);
     }
 
     @PostMapping("/{id}/messages")
     public SupportCaseDto reply(@CurrentUser Integer userId, @PathVariable Long id,
                                 @RequestBody PostMessageRequest request) {
-        return supportService.reply(requireUser(userId), id, request);
+        return support.reply(requireUser(userId), id, request);
     }
 
     private Integer requireUser(Integer userId) {

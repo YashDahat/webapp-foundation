@@ -16,6 +16,7 @@
 	<name>webapp-foundation libraries</name>
 	<modules>
 		<module>core-api</module>
+		<module>library-rules</module>
 		<module>support</module>
 	</modules>
 	<properties>

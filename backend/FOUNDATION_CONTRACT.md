@@ -246,30 +246,39 @@ record    ModuleMigration(String moduleId, String location)                     
 
 ### `foundation-support` (when added)
 
+Only `io.github.yashdahat.foundation.support.api` is for sites; the rest of the library is private. Each interface
+below can be replaced by declaring one bean of that type; an extension point has at most one method you must write.
+
 ```java
-interface SupportPolicy {                       // declare a bean and override only the rule to change
+// extension points
+interface SupportPolicy {                       // override only the rule to change
   void          checkNewCase(Integer userId, CreateSupportCaseRequest request);              // throw ResponseStatusException to refuse
   SupportStatus statusAfterCustomerReply(SupportStatus current);                             // default: RESOLVED/CLOSED → OPEN
   SupportStatus statusAfterStaffReply(SupportStatus current, SupportStatus requestedOrNull); // default: requested, else OPEN → IN_PROGRESS
 }
-interface SupportNotifications {                // declare a bean to replace the emails
-  void onSupportCustomerMessage(SupportCustomerMessageEvent event);
-  void onSupportReplied(SupportRepliedEvent event);
+interface SupportStaffNotifier    { void customerWrote(SupportCustomerMessageEvent event); }  // default: email staff
+interface SupportCustomerNotifier { void staffReplied(SupportRepliedEvent event); }           // default: email the customer
+
+// services to inject
+interface CustomerSupport {                     // limited to the given user's own cases
+  SupportCaseDto       open(Integer userId, CreateSupportCaseRequest request);
+  SupportCaseDto       reply(Integer userId, Long caseId, PostMessageRequest request);
+  List<SupportCaseDto> cases(Integer userId);
+  SupportThreadDto     thread(Integer userId, Long caseId);
 }
+interface SupportDesk {                         // any case; the caller must have checked that the user is staff
+  List<SupportCaseDto> cases();
+  SupportThreadDto     thread(Long caseId);
+  SupportThreadDto     reply(Long caseId, AdminReplyRequest request);
+}
+
+// events (package api.event)
 class SupportRepliedEvent         { Long caseId; Integer userId; String subject; String replyBody; SupportStatus status; }
 class SupportCustomerMessageEvent { Long caseId; Integer userId; String subject; String messageBody; boolean newCase; }
 
-class SupportService {
-  SupportCaseDto       open(Integer userId, CreateSupportCaseRequest req);
-  SupportCaseDto       reply(Integer userId, Long caseId, PostMessageRequest req);
-  List<SupportCaseDto> myCases(Integer userId);
-  SupportThreadDto     thread(Integer userId, Long caseId);
-  List<SupportCaseDto> all();
-  SupportThreadDto     adminThread(Long caseId);
-  SupportThreadDto     adminReply(Long caseId, AdminReplyRequest req);
-}
 enum SupportStatus { OPEN, IN_PROGRESS, RESOLVED, CLOSED }
 enum SupportAuthor { CUSTOMER, STAFF }
+// package api.dto
 class SupportCaseDto    { Long id; Integer userId; String customerName; String customerEmail;
                           String subject; SupportStatus status; Instant createdAt; Instant updatedAt; }
 class SupportMessageDto { Long id; Long caseId; SupportAuthor author; String body; List<String> attachments; Instant createdAt; }
