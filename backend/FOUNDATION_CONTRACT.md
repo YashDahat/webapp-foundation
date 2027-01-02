@@ -921,8 +921,7 @@ class PaymentGatewayException extends RuntimeException { PaymentGatewayException
 `OtpService`, `PasswordPolicy`, `AdminUserController`, `UserAdminService`, `UserDto`,
 `PaymentController`, `SpaController`, `User`, `Role`, `Payment`, `UserRepository`, `PaymentRepository`,
 the email spine (`EmailService`, `AsyncConfig`, `OtpService`, `PasswordPolicy`),
-the support spine (`SupportController`, `AdminSupportController`, `SupportService`, and the Support entities/
-repositories/DTOs above), the bulk-upload helpers (`SpreadsheetParser`, `BulkUploadResult`),
+the support library when installed (`CustomerSupport`, `SupportDesk`, and its entities/repositories/DTOs above), the bulk-upload helpers (`SpreadsheetParser`, `BulkUploadResult`),
 the media/gallery/storage spine (`MediaAsset`, `MediaAssetRepository`, `MediaAssetService`,
 `AdminMediaController`, `GalleryController`, `MediaController`, `GallerySection`, `GalleryItemDto`,
 `StorageService`, `MinioStorageService`, `S3Config`), the `GlobalExceptionHandler` (the shared
