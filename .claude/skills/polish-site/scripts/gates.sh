@@ -9,6 +9,9 @@ cd "$ROOT"
 FAIL=0
 run() { echo; echo "──▶ $1"; shift; "$@" || { echo "✗ FAILED: $*"; FAIL=1; }; }
 
+# Libraries the site installs
+if [ -f libs/build.sh ]; then run "libraries" sh libs/build.sh; fi
+
 # Frontend
 if [ -d frontend ]; then
   ( cd frontend

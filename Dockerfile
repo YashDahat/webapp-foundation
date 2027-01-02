@@ -4,8 +4,8 @@ COPY libs/frontend/ .
 RUN npm ci --prefer-offline && npm run build
 WORKDIR /app/frontend
 COPY frontend/package*.json frontend/.npmrc ./
-# npm ci is faster + reproducible from package-lock.json; --prefer-offline uses cached layers
-RUN npm ci --prefer-offline || npm install
+# Exactly the versions in package-lock.json. If this fails, run `npm install` in frontend/ and commit the lock file.
+RUN npm ci --prefer-offline
 COPY frontend/ .
 RUN npm run build
 

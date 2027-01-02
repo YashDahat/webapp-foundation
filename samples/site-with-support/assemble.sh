@@ -9,11 +9,11 @@ root=$(cd "$here/../.." && pwd)
 mkdir -p "$1"
 tar -C "$root" --exclude node_modules --exclude target --exclude dist --exclude .env -cf - Dockerfile .dockerignore docker-compose.yml backend frontend libs | tar -C "$1" -xf -
 
-# 1. the two dependencies
-perl -0pi -e 's|(\t\t<!-- /foundation modules -->)|\t\t<dependency>\n\t\t\t<groupId>io.github.yashdahat.foundation</groupId>\n\t\t\t<artifactId>foundation-support</artifactId>\n\t\t\t<version>\${foundation.version}</version>\n\t\t</dependency>\n$1|' "$1/backend/pom.xml"
-perl -pi -e 's|^(\s*)("\@yashdahat/foundation-ui": )|$1"\@yashdahat/foundation-support": "file:../libs/frontend/support",\n$1$2|' "$1/frontend/package.json"
-grep -q foundation-support "$1/backend/pom.xml" && grep -q foundation-support "$1/frontend/package.json"
+# 1. add the library (in Docker when Node is not installed)
+site=$(cd "$1" && pwd)
+if command -v node >/dev/null; then node "$site/libs/add-library.mjs" support
+else docker run --rm -v "$site:/site" -w /site node:20-alpine node libs/add-library.mjs support; fi
 
-# 2. src/modules.ts, plus this site's own rule and page
+# 2. this site's own rule and page
 cp -R "$here/overlay/." "$1/"
 echo "Sample site ready in $1"

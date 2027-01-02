@@ -11,32 +11,15 @@ Nothing is published yet: sites use the copies in this folder.
 
 ## Add Support to a site
 
-1. `backend/pom.xml`, between the `foundation modules` comments:
+```bash
+node libs/add-library.mjs support
+```
 
-   ```xml
-   <dependency>
-   	<groupId>io.github.yashdahat.foundation</groupId>
-   	<artifactId>foundation-support</artifactId>
-   	<version>${foundation.version}</version>
-   </dependency>
-   ```
-
-2. `frontend/package.json`, then `npm install`:
-
-   ```json
-   "@yashdahat/foundation-support": "file:../libs/frontend/support"
-   ```
-
-3. `frontend/src/modules.ts`:
-
-   ```ts
-   import { supportModule } from '@yashdahat/foundation-support';
-
-   const modules: FoundationModule[] = [supportModule];
-   ```
+It adds `foundation-support` to `backend/pom.xml`, `@yashdahat/foundation-support` to `frontend/package.json` and its
+lock file, and `supportModule` to `frontend/src/modules.ts`. Run `libs/build.sh` before you build the site.
 
 The pages, menu links, endpoints and tables appear on the next start. Tickets from the old built-in Support are kept.
-To remove the feature, undo the three edits. Its tables stay in the database.
+To remove the feature, undo those edits. Its tables stay in the database.
 
 ## Change it without editing the library
 
